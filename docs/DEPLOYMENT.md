@@ -82,15 +82,15 @@ Click the service → **Variables** tab → add all these:
 
 ```
 LIVEKIT_URL=wss://ai-chat-bot-ikj1ac62.livekit.cloud
-LIVEKIT_API_KEY=APIxHbp88wJdVJP
-LIVEKIT_API_SECRET=upz4geNdArFYe0fSSVZjm8vZXH0uE457ddFey1IGGtZB
+LIVEKIT_API_KEY=your-livekit-api-key
+LIVEKIT_API_SECRET=your-livekit-api-secret
 LIVEKIT_AGENT_NAME=voicebot
 LIVEKIT_AGENT_PORT=0
-OPENAI_API_KEY=sk-or-v1-78a57b3a...
+OPENAI_API_KEY=your-openai-or-openrouter-key
 OPENAI_MODEL=openai/gpt-4o-mini
-DEEPGRAM_API_KEY=871711596a917d01...
-ELEVEN_API_KEY=sk_a58fc138...
-SARVAM_API_KEY=sk_r8vyjmx3_iGnjG...
+DEEPGRAM_API_KEY=your-deepgram-key
+ELEVEN_API_KEY=your-elevenlabs-key
+SARVAM_API_KEY=your-sarvam-key
 TTS_PROVIDER=sarvam
 TTS_EN_IN_VOICE_ID=9BWtsMINqrJLrRacOk9x
 TTS_HI_VOICE_ID=9BWtsMINqrJLrRacOk9x

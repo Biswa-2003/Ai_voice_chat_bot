@@ -1,0 +1,15 @@
+# Secrets: API keys are set as environment variables on the host, never baked into the image
+.env
+.env.*
+!.env.example
+
+# Local junk
+.git/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+*.log
+.DS_Store

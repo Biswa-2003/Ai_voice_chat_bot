@@ -71,6 +71,16 @@ class TestSentimentAnalysis:
         result = analyze_sentiment("yeh buri tarah se kaam nahi kar raha")
         assert result in ("negative", "neutral")  # heuristic, so accept neutral too
 
+    def test_odia_positive(self):
+        from src.sentiment import analyze_sentiment
+        assert analyze_sentiment("dhanyabaad, apana bahut bhala sahajya karuchhanti!") == "positive"
+        assert analyze_sentiment("ସୁନ୍ଦର କାମ") == "positive"
+
+    def test_odia_negative(self):
+        from src.sentiment import analyze_sentiment
+        assert analyze_sentiment("eha kharap, kama karuni") == "negative"
+        assert analyze_sentiment("ସମସ୍ୟା ହେଲା") == "negative"
+
 
 class TestConversationManager:
     def test_initial_state(self):

@@ -2,10 +2,10 @@
 Main server — FastAPI app that serves the chat UI and runs the voice pipeline.
 
 Endpoints:
-  GET  /           → home page
-  GET  /chat       → chat UI (chat.html)
-  GET  /health     → {"status": "ok"}
-  WS   /ws/{scenario}  → voice pipeline (browser ↔ Deepgram ↔ LLM ↔ TTS)
+  GET  /, /chat        → app UI (chat.html): pick a buddy, then talk
+  GET  /health         → {"status": "ok"}
+  GET  /api/buddies    → list of selectable buddies
+  WS   /ws/{buddy_id}?lang=en|hi&name=… → voice pipeline (browser ↔ Deepgram ↔ LLM ↔ TTS)
 """
 
 import logging
@@ -14,7 +14,7 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 load_dotenv()
 
@@ -41,17 +41,7 @@ async def startup_event():
 
 
 
-@app.get("/", response_class=HTMLResponse)
-async def home():
-    return """
-    <html><body style="font-family:sans-serif;padding:40px;background:#0f0f1a;color:#e0e0e0">
-    <h2 style="color:#a78bfa">AI Voicebot — Server Running</h2>
-    <p>Open <a href="/chat" style="color:#a78bfa">/chat</a> to talk to the bot.</p>
-    <p>Status: <strong style="color:#34d399">Running</strong></p>
-    </body></html>
-    """
-
-
+@app.get("/")
 @app.get("/chat")
 async def chat_ui():
     chat_path = os.path.join(os.path.dirname(__file__), "chat.html")
@@ -63,30 +53,34 @@ async def health():
     return JSONResponse({"status": "ok"})
 
 
-@app.websocket("/ws/{scenario}")
+@app.get("/api/buddies")
+async def buddies():
+    from src.buddies import public_buddies
+    return JSONResponse(public_buddies())
+
+
+@app.websocket("/ws/{buddy_id}")
 async def voice_ws(
     websocket: WebSocket,
-    scenario: str = "presale",
-    voice: str = Query("female"),
+    buddy_id: str,
+    lang: str = Query("en"),
+    name: str = Query("", max_length=60),
 ):
-    valid_scenarios = {"presale", "sales", "marketing"}
-    if scenario not in valid_scenarios:
-        scenario = "presale"
-    voice_gender = "male" if voice == "male" else "female"
     await websocket.accept()
-    logger.info("WebSocket connected — scenario=%s voice=%s", scenario, voice_gender)
+    logger.info("WebSocket connected — buddy=%s lang=%s", buddy_id, lang)
     try:
         from src.voice_server import handle_voice_session
-        await handle_voice_session(websocket, scenario, voice_gender=voice_gender)
+        await handle_voice_session(websocket, buddy_id, lang="hi" if lang == "hi" else "en", name=name)
     except WebSocketDisconnect:
         pass
     except Exception as exc:
         logger.error("WebSocket error: %s", exc)
     finally:
-        logger.info("WebSocket disconnected — scenario=%s", scenario)
+        logger.info("WebSocket disconnected — buddy=%s", buddy_id)
 
 
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("TOKEN_SERVER_PORT", "8000"))
+    # Render, Railway, Fly etc. tell the app which port to use through PORT.
+    port = int(os.getenv("PORT") or os.getenv("TOKEN_SERVER_PORT") or "8000")
     uvicorn.run("token_server:app", host="0.0.0.0", port=port, reload=False)

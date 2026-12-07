@@ -2,29 +2,30 @@ import re
 from typing import Optional, Tuple
 
 # ---------------------------------------------------------------------------
-# Per-scenario out-of-scope keyword patterns (English + Hindi transliteration
-# + Devanagari).  Returns (in_scope: bool, topic: str).
+# Per-scenario out-of-scope keyword patterns (English + Hindi + Odia transliteration
+# + Devanagari + Odia Script). Returns (in_scope: bool, topic: str).
 # ---------------------------------------------------------------------------
 
 _PRICING_PATTERN = re.compile(
     r"\b(price|pricing|cost|costs|quote|discount|cheap|expensive|afford|budget|"
-    r"how\s+much|kitna|कितना|cost\s+kar|daam|rate\b|paisa|paise|rupee|rupees)\b",
+    r"how\s+much|kitna|कितना|cost\s+kar|daam|rate\b|paisa|paise|rupee|rupees|"
+    r"kete|dama|mulya|କେତେ|ଦାମ|ମୂଲ୍ୟ)\b",
     re.IGNORECASE,
 )
 _CONTRACT_PATTERN = re.compile(
     r"\b(contract|negotiate|negotiation|legal|compliance|terms\s+and\s+conditions|"
     r"liability|warranty|sla|agreement|sign|signing|contract\s+terms|"
-    r"anubandh|kanoon|kanooni|shart)\b",
+    r"anubandh|kanoon|kanooni|shart|chukti|raji|ଚୁକ୍ତି)\b",
     re.IGNORECASE,
 )
 _ORDER_PATTERN = re.compile(
     r"\b(order|purchase|buy|checkout|invoice|payment|billing|subscription\s+now|"
-    r"process\s+order|khareedna|khareed|bill\b|kharidar)\b",
+    r"process\s+order|khareedna|khareed|bill\b|kharidar|ଅର୍ଡର|ପେମେଣ୍ଟ|taka|paisa)\b",
     re.IGNORECASE,
 )
 _COMPETITOR_PATTERN = re.compile(
     r"\b(competitor|competing|vs\b|versus|better\s+than|worse\s+than|comparison|"
-    r"compare\s+with|muqabala|pratiyogi)\b",
+    r"compare\s+with|muqabala|pratiyogi|bikalpa)\b",
     re.IGNORECASE,
 )
 _TIMELINE_PATTERN = re.compile(
@@ -59,6 +60,11 @@ _SCENARIO_PATTERNS = {
         (_ORDER_PATTERN, "order_processing"),
         (_CONFIDENTIAL_PATTERN, "confidential_info"),
     ],
+    # Mock-interview buddies: salary, notice period etc. are valid interview topics,
+    # so nothing is blocked by keyword — the system prompt keeps the bot on track.
+    "hr_interview": [],
+    "tech_interview": [],
+    "manager_interview": [],
 }
 
 _OUT_OF_SCOPE_MESSAGES = {
@@ -73,6 +79,11 @@ _OUT_OF_SCOPE_MESSAGES = {
             "woh aapke liye ek customised proposal taiyaar kar sakte hain. "
             "Kya main unse aapki meeting fix kar doon?"
         ),
+        "or": (
+            "Pricing bishayare ehi prasna ti bahut bhala! Pricing bishayare amara sales team "
+            "sahita katha heba sabu tharu bhala heba, jaha apananka pain ek customised proposal "
+            "prastuta kari paribe. Mu tanka sahita ek call schedule karibe ki?"
+        ),
     },
     "contract_negotiation": {
         "en": (
@@ -84,6 +95,11 @@ _OUT_OF_SCOPE_MESSAGES = {
             "Contract aur legal matters ke liye hamare specialist team se baat karna zaroori hai. "
             "Kya main aapke liye unse meeting arrange kar sakta hoon?"
         ),
+        "or": (
+            "Contract ebang kanooni terms amara dedicated team dwara manage kara jae. "
+            "Mu apananku sahi specialist sahita connect karibare khusi hebi. "
+            "Mu ek call fix karibe ki?"
+        ),
     },
     "order_processing": {
         "en": (
@@ -93,6 +109,10 @@ _OUT_OF_SCOPE_MESSAGES = {
         "hi": (
             "Orders aur transactions ke liye hamare sales team se seedha baat karni hogi. "
             "Kya main unse aapki meeting set kar doon?"
+        ),
+        "or": (
+            "Order processing ebang transactions amara sales team dwara pratyakhya bhabare "
+            "manage kara jae. Mu tanka sahita ek katha set kari paribi — eha apananka pain thik heba ki?"
         ),
     },
     "competitor_analysis": {
@@ -106,6 +126,11 @@ _OUT_OF_SCOPE_MESSAGES = {
             "lekin main aapko hamare solution ki khaasiyat zaroor bata sakta hoon. "
             "Kya aap yeh jaanna chahenge?"
         ),
+        "or": (
+            "Mu anya product bishayare comment kariba sthitire nahin, kintu mu apananku "
+            "amara solution ra bisheshata nishchita bhabare batai paribi. "
+            "Apana eha jaannibaku chahibe ki?"
+        ),
     },
     "implementation_timeline": {
         "en": (
@@ -116,6 +141,11 @@ _OUT_OF_SCOPE_MESSAGES = {
         "hi": (
             "Specific delivery timelines ke liye hamare project team se baat karna padega. "
             "Kya main aapki unse meeting set kar sakta hoon?"
+        ),
+        "or": (
+            "Nirdista delivery timeline pain amara project team sahita katha heba pain padiba. "
+            "Real timeline upare discuss kariba pain mu apananku tanka sahita connect kari paribi. "
+            "Mu taha arrange karibe ki?"
         ),
     },
     "confidential_info": {
@@ -129,6 +159,11 @@ _OUT_OF_SCOPE_MESSAGES = {
             "lekin main aapko general success stories zaroor bata sakta hoon. "
             "Kya aap sunna chahenge?"
         ),
+        "or": (
+            "Confidential client information share kariba mora sambhaba nahin, "
+            "kintu mu general success stories share kari paribi. "
+            "Apana sehi bishayare sunibaku chahibe ki?"
+        ),
     },
 }
 
@@ -141,6 +176,10 @@ _DEFAULT_OUT_OF_SCOPE = {
     "hi": (
         "Yeh topic mere scope se thoda bahar hai. "
         "Main aapko sahi team se connect kar sakta hoon — kya woh theek rahega?"
+    ),
+    "or": (
+        "Ehi topic mora scope ru thore bahare. "
+        "Mu apananku sahi team sahita connect kari paribi — eha thik rahibo ki?"
     ),
 }
 
@@ -164,6 +203,6 @@ class ScopeValidator:
         return in_scope
 
     def get_out_of_scope_reply(self, language: str, topic: Optional[str] = None) -> str:
-        lang = language if language in ("en", "hi") else "en"
+        lang = language if language in ("en", "hi", "or") else "en"
         messages = _OUT_OF_SCOPE_MESSAGES.get(topic or "", _DEFAULT_OUT_OF_SCOPE)
         return messages.get(lang, messages.get("en", _DEFAULT_OUT_OF_SCOPE["en"]))

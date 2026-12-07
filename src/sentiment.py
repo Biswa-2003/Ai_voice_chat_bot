@@ -21,16 +21,34 @@ _POSITIVE_HI = re.compile(
     re.IGNORECASE,
 )
 _NEGATIVE_HI = re.compile(
-    r"(बुरा|समस्या|परेशान|गुस्सा|nahi\s+chal\s+raha|buri|pareshaan|gussa|dikkat|"
+    r"(बुरा|समस्या|परेशាន|गुस्सा|nahi\s+chal\s+raha|buri|pareshaan|gussa|dikkat|"
     r"problem\s+hai|kharab|galat)",
+    re.IGNORECASE,
+)
+
+# Odia positive/negative keywords (transliterated + script)
+_POSITIVE_OR = re.compile(
+    r"(ଧନ୍ୟବାଦ|ଭଲ|ବଢ଼ିଆ|ସୁନ୍ଦର|dhanyabaad|dhanyabad|bhala|badhiya|sundara|sundar|shanti)",
+    re.IGNORECASE,
+)
+_NEGATIVE_OR = re.compile(
+    r"(ଖରାପ|ସମସ୍ୟା|ଅସୁବିଧା|ରାଗ|ଦୁଃଖିତ|kharaap|kharap|samashya|samasya|gusa|gussa|dukhi|dikata|karab)",
     re.IGNORECASE,
 )
 
 
 def analyze_sentiment(text: str) -> SentimentType:
     """Return positive/neutral/negative sentiment for the given text."""
-    pos = bool(_POSITIVE_EN.search(text)) or bool(_POSITIVE_HI.search(text))
-    neg = bool(_NEGATIVE_EN.search(text)) or bool(_NEGATIVE_HI.search(text))
+    pos = (
+        bool(_POSITIVE_EN.search(text))
+        or bool(_POSITIVE_HI.search(text))
+        or bool(_POSITIVE_OR.search(text))
+    )
+    neg = (
+        bool(_NEGATIVE_EN.search(text))
+        or bool(_NEGATIVE_HI.search(text))
+        or bool(_NEGATIVE_OR.search(text))
+    )
     if pos and not neg:
         return "positive"
     if neg and not pos:

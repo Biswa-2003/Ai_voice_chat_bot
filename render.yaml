@@ -1,0 +1,26 @@
+# Render.com blueprint: New → Blueprint → pick this repo.
+# Secrets (sync: false) are typed into the Render dashboard, never stored here.
+services:
+  - type: web
+    name: ai-voicebot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: ELEVEN_API_KEY
+        sync: false
+      - key: TTS_PROVIDER
+        value: edge          # change to "sarvam" once the Sarvam account has credits
+      - key: DEFAULT_LANGUAGE
+        value: en
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_DIR
+        value: logs

@@ -35,6 +35,21 @@ class TestPresaleScope:
         assert in_scope is False
         assert topic == "pricing"
 
+    def test_odia_price_out_of_scope(self):
+        in_scope, topic = self.v.check("kete cost haba, dayakari kahibe?")
+        assert in_scope is False
+        assert topic == "pricing"
+
+    def test_odia_script_price_out_of_scope(self):
+        in_scope, topic = self.v.check("ଏହାର ମୂଲ୍ୟ କେତେ?")
+        assert in_scope is False
+        assert topic == "pricing"
+
+    def test_odia_contract_out_of_scope(self):
+        in_scope, topic = self.v.check("chukti raji upare discuss kariba")
+        assert in_scope is False
+        assert topic == "contract_negotiation"
+
     def test_contract_out_of_scope(self):
         in_scope, topic = self.v.check("Let's negotiate the contract terms")
         assert in_scope is False
@@ -99,6 +114,13 @@ class TestOutOfScopeMessages:
         msg = v.get_out_of_scope_reply("hi", "pricing")
         # Should contain Hindi or transliterated text
         assert len(msg) > 20
+
+    def test_odia_pricing_message(self):
+        v = ScopeValidator(scenario="presale")
+        msg = v.get_out_of_scope_reply("or", "pricing")
+        # Should contain Odia or transliterated text
+        assert len(msg) > 20
+        assert "sales team" in msg.lower() or "proposal" in msg.lower()
 
     def test_fallback_message(self):
         v = ScopeValidator(scenario="presale")

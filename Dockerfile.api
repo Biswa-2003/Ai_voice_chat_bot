@@ -18,7 +18,7 @@ ENV PORT=8000 \
     SCENARIO=presale \
     DEFAULT_LANGUAGE=en \
     LOG_DIR=logs \
-    TTS_PROVIDER=sarvam
+    TTS_PROVIDER=edge
 
 EXPOSE 8000
 

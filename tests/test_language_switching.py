@@ -32,6 +32,15 @@ class TestLanguageDetection:
         # Multiple Hindi hint words should cross threshold
         assert self.d.detect("Main jaanna chahta hoon, kya aap batayenge?") == "hi"
 
+    def test_odia_script(self):
+        assert self.d.detect("ମତେ ଆପଣଙ୍କ ପ୍ରଡକ୍ଟ ବିଷୟରେ କୁହନ୍ତୁ") == "or"
+
+    def test_odia_transliterated(self):
+        assert self.d.detect("Namaskar, kemiti achhanti? Mu bhala achhi.") == "or"
+
+    def test_odia_sentence_threshold(self):
+        assert self.d.detect("Mu jaannibaku chahunchhi, kana helani?") == "or"
+
 
 class TestExplicitSwitchDetection:
     def setup_method(self):
@@ -48,6 +57,12 @@ class TestExplicitSwitchDetection:
 
     def test_switch_to_english_variant(self):
         assert self.d.is_switch_request("English please") == "en"
+
+    def test_switch_to_odia(self):
+        assert self.d.is_switch_request("Odia re katha kuhantu please") == "or"
+
+    def test_switch_to_odia_variant(self):
+        assert self.d.is_switch_request("Speak odia please") == "or"
 
     def test_no_switch_request(self):
         assert self.d.is_switch_request("Tell me about your product") is None
@@ -91,3 +106,12 @@ class TestConversationLanguageTracking:
         assert cm.turn_count == 3
         assert any(t["language"] == "en" for t in cm.conversation_history)
         assert any(t["language"] == "hi" for t in cm.conversation_history)
+
+    def test_context_preserved_after_switch_to_odia(self):
+        cm = ConversationManager()
+        cm.add_turn("user", "What is your product?", language="en")
+        cm.add_turn("assistant", "We offer an AI voicebot.", language="en")
+        cm.add_turn("user", "Kya aap Odia mein bata sakte hain?", language="or")
+        assert cm.turn_count == 3
+        assert any(t["language"] == "en" for t in cm.conversation_history)
+        assert any(t["language"] == "or" for t in cm.conversation_history)

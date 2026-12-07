@@ -9,8 +9,10 @@ from src.sentiment import analyze_sentiment
 class ConversationManager:
     """Manages full conversation state as defined in the project spec (section 3.5)."""
 
-    def __init__(self, scenario: str = "presale"):
+    def __init__(self, scenario: str = "presale", goal_rules: Optional[List[tuple]] = None):
         self.scenario = scenario
+        # Optional [(label, [keywords])] used instead of the built-in scenario goals
+        self.goal_rules = goal_rules
         self.conversation_id: str = str(uuid.uuid4())
         self.current_language: str = "en"
         self.language_history: List[str] = ["en"]
@@ -43,7 +45,7 @@ class ConversationManager:
         return (
             "You are a professional AI assistant. "
             "Be polite, respectful, and helpful. "
-            "Respond in the same language the user speaks (English or Hindi). "
+            "Respond in the same language the user speaks (English, Hindi, or Odia). "
             "Use natural Indian English phrasing."
         )
 
@@ -99,15 +101,18 @@ class ConversationManager:
 
     def get_screening_goals(self) -> Dict[str, bool]:
         """Runs a fast, rule-based semantic parser on history to verify business qualification milestones."""
+        if self.goal_rules:
+            return self._custom_goals()
+
         history_text = " ".join([turn["content"].lower() for turn in self.conversation_history])
-        
+
         if self.scenario == "presale":
             return {
-                "Greeting & Welcome": any(w in history_text for w in ["welcome", "swaagat", "hello", "hi", "namaste", "priya", "aryan"]),
+                "Greeting & Welcome": any(w in history_text for w in ["welcome", "swaagat", "hello", "hi", "namaste", "priya", "aryan", "namaskar", "swagat"]),
                 "Identify Target Industry": any(w in history_text for w in ["industry", "sector", "business", "field", "kaam", "domain", "it", "tech", "retail", "finance"]),
-                "Determine Team Size": any(w in history_text for w in ["size", "employee", "team", "people", "badi", "chhoti", "log", "member", "staff", "hundred", "thousand", "fifty", "ten"]),
-                "Discover Key Pain Points": any(w in history_text for w in ["challenge", "pain", "problem", "difficult", "struggle", "ddikkat", "pareshani", "muskil", "slow", "error", "manual"]),
-                "Offer Product Demo": any(w in history_text for w in ["schedule", "demo", "meeting", "consultation", "appointment", "connect", "baat", "call", "webinar"])
+                "Determine Team Size": any(w in history_text for w in ["size", "employee", "team", "people", "badi", "chhoti", "log", "member", "staff", "hundred", "thousand", "fifty", "ten", "loka"]),
+                "Discover Key Pain Points": any(w in history_text for w in ["challenge", "pain", "problem", "difficult", "struggle", "ddikkat", "pareshani", "muskil", "slow", "error", "manual", "samasya", "asubidha"]),
+                "Offer Product Demo": any(w in history_text for w in ["schedule", "demo", "meeting", "consultation", "appointment", "connect", "baat", "call", "webinar", "katha"])
             }
         elif self.scenario == "sales":
             return {
@@ -125,6 +130,19 @@ class ConversationManager:
                 "Gauge Sales Readiness": any(w in history_text for w in ["ready", "evaluate", "buy", "interested", "sales", "introduce", "talk", "salesperson"]),
                 "Collect Contact Details": any(w in history_text for w in ["contact", "email", "phone", "number", "follow up", "send"])
             }
+
+    def _custom_goals(self) -> Dict[str, bool]:
+        """A goal counts as covered when its topic was raised by the bot AND answered
+        by the user (bot question + next user reply), or mentioned by the user directly."""
+        covered_text: List[str] = []
+        history = self.conversation_history
+        for i, turn in enumerate(history):
+            if turn["role"] == "user":
+                covered_text.append(turn["content"].lower())
+                if i > 0 and history[i - 1]["role"] == "assistant":
+                    covered_text.append(history[i - 1]["content"].lower())
+        text = " ".join(covered_text)
+        return {label: any(k in text for k in keywords) for label, keywords in self.goal_rules}
 
     def to_context_dict(self) -> Dict[str, Any]:
         return {

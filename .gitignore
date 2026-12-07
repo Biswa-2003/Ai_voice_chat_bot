@@ -12,3 +12,7 @@ logs/*.jsonl
 logs/*.json
 logs/*.log
 .DS_Store
+
+# Never commit secrets
+.env.*
+!.env.example
